@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ID Arañas">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>ID Arañas</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --surface: #1b212b;
+      --preview-bg: #131820;
+      --border: #2c3544;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --copied: #22c55e;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 32px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #0b0f14;
+      border-bottom: 2px solid #263244;
+      padding: 10px 10px 10px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    #search {
+      width: 100%;
+      height: 64px;
+      padding: 10px 48px 10px 16px;
+      border-radius: 14px;
+      border: 3px solid #38bdf8;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: 700;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    #search:focus {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+    }
+
+    #search::placeholder {
+      color: #475569;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #1e293b;
+      color: #ffffff;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      color: #f8fafc;
+      border-radius: 14px;
+      height: 64px;
+      width: 52px;
+      font-size: 24px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active { transform: scale(0.95); }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 6px 10px 10px;
+    }
+
+    .status-line {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 2px 2px 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 9px;
+      margin-bottom: 8px;
+      transition: border-color 0.15s;
+    }
+
+    .card.copied {
+      border-color: var(--copied);
+      box-shadow: 0 0 0 1px var(--copied);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .taxon-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #cbd5e1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .taxon-fam {
+      font-weight: 400;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    .head-mods {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .mod-btn {
+      background: #232a35;
+      border: 1px solid #384454;
+      color: #cbd5e1;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+
+    .mod-btn.on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .preview-box {
+      background: var(--preview-bg);
+      border: 1px solid #26303d;
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-box:active { transform: scale(0.99); }
+
+    .preview-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #f8fafc;
+      margin: 0;
+      white-space: pre-wrap;
+      user-select: text;
+    }
+
+    .copy-icon {
+      flex-shrink: 0;
+      font-size: 14px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+      user-select: none;
+    }
+
+    .card.copied .copy-icon {
+      background: var(--copied);
+      border-color: var(--copied);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    #manualBox {
+      display: none;
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      background: #1e293b;
+      border: 1px solid #f59e0b;
+      border-radius: 10px;
+      padding: 8px 10px;
+      z-index: 60;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    #manualBox.open { display: block; }
+
+    .manual-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #fcd34d;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .manual-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    #manualText {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 13.5px;
+      resize: none;
+      outline: none;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      background: #16a34a;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="search-row">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Buscar" autocomplete="off">
+        <button id="clearBtn" class="clear-btn" title="Limpiar">×</button>
+      </div>
+      <button id="reloadBtn" class="icon-btn" title="Actualizar desde Google Sheets">↻</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="status-line">
+      <span id="statusText">v6 · Cargando...</span>
+      <span>Toca el recuadro para copiar</span>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div id="manualBox">
+    <div class="manual-head">
+      <span>Copia manual (mantén presionado → Copiar)</span>
+      <button id="manualClose" class="manual-close">×</button>
+    </div>
+    <textarea id="manualText" rows="2" readonly></textarea>
+  </div>
+
+  <div id="toast">✓ Copiado</div>
+
+  <script>
+    var API_URL = 'https://script.google.com/macros/s/AKfycbxPFAU4iiOAna5xZV_abnD3RLbKruvr2P8mKunpHxaZhqsq1I8tV1kR0337kpaQzB4xsw/exec';
+    var CACHE_KEY = 'aracnidos_catalogo_v6';
+
+    var allItems = [];
+    var filteredItems = [];
+    var cardStates = {};
+    var toastTimer = null;
+
+    var searchInput = document.getElementById('search');
+    var clearBtn = document.getElementById('clearBtn');
+    var reloadBtn = document.getElementById('reloadBtn');
+    var listEl = document.getElementById('list');
+    var statusText = document.getElementById('statusText');
+    var toastEl = document.getElementById('toast');
+    var manualBox = document.getElementById('manualBox');
+    var manualText = document.getElementById('manualText');
+    var manualClose = document.getElementById('manualClose');
+
+    function normalize(str) {
+      var s = String(str || '').toLowerCase();
+      if (s.normalize) {
+        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+      return s;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function findParent(el, attrName) {
+      while (el && el !== document) {
+        if (el.getAttribute && el.getAttribute(attrName) !== null) return el;
+        el = el.parentNode;
+      }
+      return null;
+    }
+
+    function getState(id) {
+      if (!cardStates[id]) {
+        cardStates[id] = { macho: false, juvenil: false };
+      }
+      return cardStates[id];
+    }
+
+    function getEffectiveStatus(item, st) {
+      if (st.macho && item.estatusMacho) return item.estatusMacho;
+      return item.estatus || '';
+    }
+
+    function ensurePeriod(str) {
+      var s = String(str || '').trim();
+      if (!s) return '';
+      return /[.!?]$/.test(s) ? s : s + '.';
+    }
+
+    function buildText(item, st) {
+      if (item.tipo === 'moderacion') return item.texto;
+
+      var prefix = '';
+      if (st.macho && st.juvenil) prefix = 'Macho juvenil de ';
+      else if (st.macho) prefix = 'Macho de ';
+      else if (st.juvenil) prefix = 'Juvenil de ';
+
+      var taxonPart = '';
+      if (item.genero) {
+        var sp = item.especie || 'sp.';
+        taxonPart = item.genero + ' ' + sp;
+        if (item.familia) taxonPart += ' (' + item.familia + ')';
+      } else if (item.familia) {
+        taxonPart = item.familia;
+      }
+
+      var parts = [];
+      if (taxonPart) parts.push(ensurePeriod(prefix + taxonPart));
+      if (item.nombreComun) parts.push(ensurePeriod(item.nombreComun));
+
+      var status = getEffectiveStatus(item, st);
+      if (status) parts.push(ensurePeriod(status));
+
+      return parts.join(' ');
+    }
+
+    function applyData(data, resetStates) {
+      if (data && data.error) {
+        statusText.textContent = 'v6 · Error en planilla';
+        listEl.innerHTML = '<div class="empty">⚠️ Error al leer la planilla: ' + escapeHtml(data.error) + '</div>';
+        return;
+      }
+      var tax = (data && data.taxones) || [];
+      var mod = (data && data.moderacion) || [];
+      allItems = tax.concat(mod);
+      if (resetStates) cardStates = {};
+      render();
+    }
+
+    function saveCache(data) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadCache() {
+      try {
+        var raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        var parsed = JSON.parse(raw);
+        if (parsed && ((parsed.taxones && parsed.taxones.length) || (parsed.moderacion && parsed.moderacion.length))) {
+          applyData(parsed, true);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function buildApiUrl() {
+      var base = String(API_URL || '').trim().split('?')[0];
+      return base + '?format=json&_t=' + Date.now();
+    }
+
+    function loadFromApi(isManual) {
+      if (!API_URL || API_URL.indexOf('script.google.com') === -1) {
+        statusText.textContent = 'v6 · Falta configurar URL';
+        listEl.innerHTML = '<div class="empty">⚠️ Edita <strong>index.html</strong> en GitHub y reemplaza <code>PEGA_AQUI_TU_URL_EXEC</code> por tu URL de Apps Script terminada en <code>/exec</code>.</div>';
+        return;
+      }
+
+      if (isManual || allItems.length === 0) {
+        statusText.textContent = 'v6 · Actualizando...';
+      }
+
+      fetch(buildApiUrl(), { redirect: 'follow' })
+        .then(function(res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function(data) {
+          saveCache(data);
+          applyData(data, false);
+          if (isManual) showToast('✓ Catálogo actualizado');
+        })
+        .catch(function(err) {
+          if (allItems.length > 0) {
+            statusText.textContent = 'v6 · ' + filteredItems.length + ' resultados (copia local)';
+            if (isManual) showToast('Sin conexión · copia local');
+          } else {
+            statusText.textContent = 'v6 · Error al cargar';
+            listEl.innerHTML = '<div class="empty">⚠️ No se pudo conectar con Google Sheets.<br>Verifica que la Web App esté publicada con acceso para <strong>Cualquier persona</strong> y que la URL termine en <code>/exec</code>.<br><small>' + escapeHtml(err && err.message ? err.message : err) + '</small></div>';
+          }
+        });
+    }
+
+    function renderCardInner(item) {
+      var st = getState(item.id);
+      var preview = buildText(item, st);
+
+      if (item.tipo === 'moderacion') {
+        return (
+          '<div class="card-head">' +
+            '<span class="taxon-label">' + escapeHtml(item.tema) + '</span>' +
+          '</div>' +
+          '<div class="preview-box" data-action="copy">' +
+            '<p class="preview-text">' + escapeHtml(preview) + '</p>' +
+            '<span class="copy-icon">📋</span>' +
+          '</div>'
+        );
+      }
+
+      var titleMain = item.genero
+        ? item.genero + ' ' + (item.especie || 'sp.')
+        : item.familia;
+      var titleFam = item.genero && item.familia ? '(' + item.familia + ')' : '';
+
+      return (
+        '<div class="card-head">' +
+          '<span class="taxon-label">' + escapeHtml(titleMain) +
+            (titleFam ? '<span class="taxon-fam">' + escapeHtml(titleFam) + '</span>' : '') +
+          '</span>' +
+          '<div class="head-mods">' +
+            '<button class="mod-btn ' + (st.macho ? 'on' : '') + '" data-action="macho">Macho</button>' +
+            '<button class="mod-btn ' + (st.juvenil ? 'on' : '') + '" data-action="juvenil">Juvenil</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="preview-box" data-action="copy">' +
+          '<p class="preview-text">' + escapeHtml(preview) + '</p>' +
+          '<span class="copy-icon">📋</span>' +
+        '</div>'
+      );
+    }
+
+    function render() {
+      var q = normalize(searchInput.value.trim());
+      var terms = q ? q.split(/\s+/) : [];
+      clearBtn.style.display = q ? 'flex' : 'none';
+
+      filteredItems = allItems.filter(function(item) {
+        if (terms.length === 0) return true;
+
+        var haystack = item.tipo === 'moderacion'
+          ? normalize(item.tema + ' ' + item.alias + ' ' + item.texto)
+          : normalize(item.genero + ' ' + item.especie + ' ' + item.familia + ' ' + item.nombreComun + ' ' + item.estatus + ' ' + item.estatusMacho + ' ' + item.alias);
+
+        for (var i = 0; i < terms.length; i++) {
+          if (haystack.indexOf(terms[i]) === -1) return false;
+        }
+        return true;
+      });
+
+      statusText.textContent = 'v6 · ' + filteredItems.length + ' resultados';
+
+      if (allItems.length === 0) {
+        listEl.innerHTML = '<div class="empty">No se encontraron filas en la pestaña <strong>Taxones</strong>.</div>';
+        return;
+      }
+
+      if (filteredItems.length === 0) {
+        listEl.innerHTML = '<div class="empty">Sin coincidencias.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filteredItems.map(function(item, idx) {
+        return '<div class="card" data-idx="' + idx + '">' + renderCardInner(item) + '</div>';
+      }).join('');
+    }
+
+    function syncExecCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.width = '2em';
+      ta.style.height = '2em';
+      ta.style.padding = '0';
+      ta.style.border = 'none';
+      ta.style.outline = 'none';
+      ta.style.background = 'transparent';
+      ta.style.opacity = '0.01';
+      ta.style.fontSize = '16px';
+      document.body.appendChild(ta);
+
+      try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+
+      var ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function showManualBox(text) {
+      manualText.value = text;
+      manualBox.classList.add('open');
+      try { manualText.focus({ preventScroll: true }); } catch (e) { manualText.focus(); }
+      manualText.select();
+      manualText.setSelectionRange(0, text.length);
+    }
+
+    function hideManualBox() {
+      manualBox.classList.remove('open');
+    }
+
+    function copyCard(item, cardEl) {
+      var text = buildText(item, getState(item.id));
+
+      var markCopied = function() {
+        hideManualBox();
+        showToast('✓ Copiado');
+        if (cardEl) {
+          cardEl.classList.add('copied');
+          var icon = cardEl.querySelector('.copy-icon');
+          if (icon) icon.textContent = '✓';
+          setTimeout(function() {
+            cardEl.classList.remove('copied');
+            if (icon) icon.textContent = '📋';
+          }, 1100);
+        }
+      };
+
+      if (syncExecCopy(text)) {
+        markCopied();
+        return;
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(markCopied)
+          .catch(function() {
+            showManualBox(text);
+          });
+      } else {
+        showManualBox(text);
+      }
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        toastEl.classList.remove('show');
+      }, 1300);
+    }
+
+    manualClose.addEventListener('click', hideManualBox);
+
+    listEl.addEventListener('click', function(e) {
+      var target = findParent(e.target, 'data-action');
+      if (!target) return;
+
+      var cardEl = findParent(target, 'data-idx');
+      if (!cardEl) return;
+
+      var item = filteredItems[Number(cardEl.getAttribute('data-idx'))];
+      if (!item) return;
+
+      var action = target.getAttribute('data-action');
+      var st = getState(item.id);
+
+      if (action === 'copy') {
+        copyCard(item, cardEl);
+        return;
+      }
+
+      if (action === 'macho') {
+        st.macho = !st.macho;
+      } else if (action === 'juvenil') {
+        st.juvenil = !st.juvenil;
+      }
+
+      cardEl.innerHTML = renderCardInner(item);
+    });
+
+    searchInput.addEventListener('input', render);
+
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && filteredItems.length > 0) {
+        e.preventDefault();
+        var firstCard = listEl.querySelector('.card');
+        copyCard(filteredItems[0], firstCard);
+      } else if (e.key === 'Escape') {
+        searchInput.value = '';
+        render();
+      }
+    });
+
+    clearBtn.addEventListener('click', function() {
+      searchInput.value = '';
+      searchInput.focus();
+      render();
+    });
+
+    reloadBtn.addEventListener('click', function() {
+      loadFromApi(true);
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function() {});
+      });
+    }
+
+    loadCache();
+    loadFromApi(false);
+  </script>
+</body>
+</html>
