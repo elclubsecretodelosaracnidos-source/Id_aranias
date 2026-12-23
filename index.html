@@ -43,7 +43,7 @@
       z-index: 20;
       background: #0b0f14;
       border-bottom: 2px solid #263244;
-      padding: 10px 10px 10px;
+      padding: 10px 10px 8px;
     }
 
     .search-row {
@@ -132,6 +132,70 @@
       background: #0ea5e9;
       border-color: #7dd3fc;
       color: #0b0f14;
+    }
+
+    .mode-row {
+      display: flex;
+      align-items: center;
+      margin-top: 7px;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 11px 0 6px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: #171e28;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      max-width: 100%;
+    }
+
+    .mode-toggle:active { transform: scale(0.98); }
+
+    .toggle-switch {
+      position: relative;
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
+      background: #334155;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .mode-toggle.on {
+      background: #f59e0b;
+      border-color: #fcd34d;
+      color: #0b0f14;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.4);
+    }
+
+    .mode-toggle.on .toggle-switch {
+      background: #0b0f14;
+    }
+
+    .mode-toggle.on .toggle-switch::after {
+      transform: translateX(12px);
+      background: #fde68a;
     }
 
     .container {
@@ -504,11 +568,17 @@
           </svg>
         </button>
       </div>
+      <div class="mode-row">
+        <button type="button" id="toxicBtn" class="mode-toggle" aria-pressed="false" title="Reemplaza 'importancia médica' por 'importancia médica-toxicológica' mientras la app esté abierta">
+          <span class="toggle-switch" aria-hidden="true"></span>
+          <span>Importancia médica-toxicológica</span>
+        </button>
+      </div>
     </div>
 
     <div class="container">
       <div class="status-line">
-        <span id="statusText">v12 · Cargando...</span>
+        <span id="statusText">v13 · Cargando...</span>
         <span class="credit">Creado por Ximena Odriozola</span>
       </div>
       <div id="list"></div>
@@ -544,11 +614,13 @@
     var variantColorMap = {};
     var toastTimer = null;
     var pipWin = null;
+    var toxicMode = false;
 
     var appShell = document.getElementById('appShell');
     var pipPlaceholder = document.getElementById('pipPlaceholder');
     var pipReturnBtn = document.getElementById('pipReturnBtn');
     var pipBtn = document.getElementById('pipBtn');
+    var toxicBtn = document.getElementById('toxicBtn');
     var searchInput = document.getElementById('search');
     var clearBtn = document.getElementById('clearBtn');
     var reloadBtn = document.getElementById('reloadBtn');
@@ -622,8 +694,17 @@
       return /[.!?]$/.test(s) ? s : s + '.';
     }
 
+    function applyToxicMode(str) {
+      if (!toxicMode || !str) return str;
+      return String(str).replace(/\b(importancia)\s+(m[eé]dica)(?!\s*-\s*toxicol[oó]gica)\b/gi, function(_, imp, med) {
+        if (med === med.toUpperCase()) return imp + ' MÉDICA-TOXICOLÓGICA';
+        if (med.charAt(0) === med.charAt(0).toUpperCase()) return imp + ' Médica-toxicológica';
+        return imp + ' médica-toxicológica';
+      });
+    }
+
     function buildText(item, st) {
-      if (item.tipo === 'moderacion') return item.texto;
+      if (item.tipo === 'moderacion') return applyToxicMode(item.texto);
 
       var prefix = '';
       if (st.hembra && st.juvenil) prefix = 'Hembra juvenil de ';
@@ -645,7 +726,7 @@
       if (taxonPart) parts.push(ensurePeriod(prefix + taxonPart));
       if (item.nombreComun) parts.push(ensurePeriod(item.nombreComun));
 
-      var status = getEffectiveStatus(item, st);
+      var status = applyToxicMode(getEffectiveStatus(item, st));
       if (status) parts.push(ensurePeriod(status));
 
       return parts.join(' ');
@@ -702,7 +783,7 @@
 
     function applyData(data, resetStates) {
       if (data && data.error) {
-        statusText.textContent = 'v12 · Error en planilla';
+        statusText.textContent = 'v13 · Error en planilla';
         listEl.innerHTML = '<div class="empty">⚠️ Error al leer la planilla: ' + escapeHtml(data.error) + '</div>';
         return;
       }
@@ -740,13 +821,13 @@
 
     function loadFromApi(isManual) {
       if (!API_URL || API_URL.indexOf('script.google.com') === -1) {
-        statusText.textContent = 'v12 · Falta configurar URL';
+        statusText.textContent = 'v13 · Falta configurar URL';
         listEl.innerHTML = '<div class="empty">⚠️ Revisa la línea <code>API_URL</code> en <strong>index.html</strong>.</div>';
         return;
       }
 
       if (isManual || allItems.length === 0) {
-        statusText.textContent = 'v12 · Actualizando...';
+        statusText.textContent = 'v13 · Actualizando...';
       }
 
       fetch(buildApiUrl(), { redirect: 'follow' })
@@ -761,10 +842,10 @@
         })
         .catch(function(err) {
           if (allItems.length > 0) {
-            statusText.textContent = 'v12 · ' + filteredItems.length + ' resultados (copia local)';
+            statusText.textContent = 'v13 · ' + filteredItems.length + ' resultados (copia local)';
             if (isManual) showToast('Sin conexión · copia local');
           } else {
-            statusText.textContent = 'v12 · Error al cargar';
+            statusText.textContent = 'v13 · Error al cargar';
             listEl.innerHTML = '<div class="empty">⚠️ No se pudo conectar con Google Sheets.<br>Verifica que la Web App esté publicada con acceso para <strong>Cualquier persona</strong> y que la URL termine en <code>/exec</code>.<br><small>' + escapeHtml(err && err.message ? err.message : err) + '</small></div>';
           }
         });
@@ -838,8 +919,8 @@
         if (terms.length === 0) return true;
 
         var haystack = item.tipo === 'moderacion'
-          ? normalize(item.tema + ' ' + item.alias + ' ' + item.texto)
-          : normalize(item.genero + ' ' + item.especie + ' ' + item.familia + ' ' + item.nombreComun + ' ' + item.estatus + ' ' + item.estatusMacho + ' ' + item.alias);
+          ? normalize(item.tema + ' ' + item.alias + ' ' + applyToxicMode(item.texto))
+          : normalize(item.genero + ' ' + item.especie + ' ' + item.familia + ' ' + item.nombreComun + ' ' + applyToxicMode(item.estatus) + ' ' + applyToxicMode(item.estatusMacho) + ' ' + item.alias);
 
         for (var i = 0; i < terms.length; i++) {
           if (haystack.indexOf(terms[i]) === -1) return false;
@@ -872,7 +953,7 @@
         return allItems.indexOf(a) - allItems.indexOf(b);
       });
 
-      statusText.textContent = 'v12 · ' + filteredItems.length + ' resultados';
+      statusText.textContent = 'v13 · ' + filteredItems.length + ' resultados';
 
       if (allItems.length === 0) {
         listEl.innerHTML = '<div class="empty">No se encontraron filas en la pestaña <strong>Taxones</strong>.</div>';
@@ -1080,6 +1161,14 @@
       searchInput.value = '';
       searchInput.focus();
       render();
+    });
+
+    toxicBtn.addEventListener('click', function() {
+      toxicMode = !toxicMode;
+      toxicBtn.classList.toggle('on', toxicMode);
+      toxicBtn.setAttribute('aria-pressed', toxicMode ? 'true' : 'false');
+      render();
+      showToast(toxicMode ? '✓ Médica-toxicológica activado' : 'Modo estándar restaurado');
     });
 
     reloadBtn.addEventListener('click', function() {
