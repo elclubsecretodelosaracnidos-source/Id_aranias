@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#0b0f14">
+  <meta name="author" content="Ximena Odriozola">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -145,7 +146,19 @@
       margin: 2px 2px 6px;
       display: flex;
       justify-content: space-between;
-      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 2px 8px;
+    }
+
+    #statusText {
+      white-space: nowrap;
+    }
+
+    .credit {
+      font-size: 10.5px;
+      color: #cbd5e1;
+      white-space: nowrap;
     }
 
     .card {
@@ -430,8 +443,8 @@
 
     <div class="container">
       <div class="status-line">
-        <span id="statusText">v10 · Cargando...</span>
-        <span>Toca el recuadro para copiar</span>
+        <span id="statusText">v11 · Cargando...</span>
+        <span class="credit">Creado por Ximena Odriozola</span>
       </div>
       <div id="list"></div>
     </div>
@@ -569,7 +582,7 @@
 
     function applyData(data, resetStates) {
       if (data && data.error) {
-        statusText.textContent = 'v10 · Error en planilla';
+        statusText.textContent = 'v11 · Error en planilla';
         listEl.innerHTML = '<div class="empty">⚠️ Error al leer la planilla: ' + escapeHtml(data.error) + '</div>';
         return;
       }
@@ -606,13 +619,13 @@
 
     function loadFromApi(isManual) {
       if (!API_URL || API_URL.indexOf('script.google.com') === -1) {
-        statusText.textContent = 'v10 · Falta configurar URL';
+        statusText.textContent = 'v11 · Falta configurar URL';
         listEl.innerHTML = '<div class="empty">⚠️ Revisa la línea <code>API_URL</code> en <strong>index.html</strong>.</div>';
         return;
       }
 
       if (isManual || allItems.length === 0) {
-        statusText.textContent = 'v10 · Actualizando...';
+        statusText.textContent = 'v11 · Actualizando...';
       }
 
       fetch(buildApiUrl(), { redirect: 'follow' })
@@ -627,10 +640,10 @@
         })
         .catch(function(err) {
           if (allItems.length > 0) {
-            statusText.textContent = 'v10 · ' + filteredItems.length + ' resultados (copia local)';
+            statusText.textContent = 'v11 · ' + filteredItems.length + ' resultados (copia local)';
             if (isManual) showToast('Sin conexión · copia local');
           } else {
-            statusText.textContent = 'v10 · Error al cargar';
+            statusText.textContent = 'v11 · Error al cargar';
             listEl.innerHTML = '<div class="empty">⚠️ No se pudo conectar con Google Sheets.<br>Verifica que la Web App esté publicada con acceso para <strong>Cualquier persona</strong> y que la URL termine en <code>/exec</code>.<br><small>' + escapeHtml(err && err.message ? err.message : err) + '</small></div>';
           }
         });
@@ -738,7 +751,7 @@
         return allItems.indexOf(a) - allItems.indexOf(b);
       });
 
-      statusText.textContent = 'v10 · ' + filteredItems.length + ' resultados';
+      statusText.textContent = 'v11 · ' + filteredItems.length + ' resultados';
 
       if (allItems.length === 0) {
         listEl.innerHTML = '<div class="empty">No se encontraron filas en la pestaña <strong>Taxones</strong>.</div>';
