@@ -430,7 +430,7 @@
 
     <div class="container">
       <div class="status-line">
-        <span id="statusText">v9 · Cargando...</span>
+        <span id="statusText">v10 · Cargando...</span>
         <span>Toca el recuadro para copiar</span>
       </div>
       <div id="list"></div>
@@ -569,7 +569,7 @@
 
     function applyData(data, resetStates) {
       if (data && data.error) {
-        statusText.textContent = 'v9 · Error en planilla';
+        statusText.textContent = 'v10 · Error en planilla';
         listEl.innerHTML = '<div class="empty">⚠️ Error al leer la planilla: ' + escapeHtml(data.error) + '</div>';
         return;
       }
@@ -606,13 +606,13 @@
 
     function loadFromApi(isManual) {
       if (!API_URL || API_URL.indexOf('script.google.com') === -1) {
-        statusText.textContent = 'v9 · Falta configurar URL';
+        statusText.textContent = 'v10 · Falta configurar URL';
         listEl.innerHTML = '<div class="empty">⚠️ Revisa la línea <code>API_URL</code> en <strong>index.html</strong>.</div>';
         return;
       }
 
       if (isManual || allItems.length === 0) {
-        statusText.textContent = 'v9 · Actualizando...';
+        statusText.textContent = 'v10 · Actualizando...';
       }
 
       fetch(buildApiUrl(), { redirect: 'follow' })
@@ -627,10 +627,10 @@
         })
         .catch(function(err) {
           if (allItems.length > 0) {
-            statusText.textContent = 'v9 · ' + filteredItems.length + ' resultados (copia local)';
+            statusText.textContent = 'v10 · ' + filteredItems.length + ' resultados (copia local)';
             if (isManual) showToast('Sin conexión · copia local');
           } else {
-            statusText.textContent = 'v9 · Error al cargar';
+            statusText.textContent = 'v10 · Error al cargar';
             listEl.innerHTML = '<div class="empty">⚠️ No se pudo conectar con Google Sheets.<br>Verifica que la Web App esté publicada con acceso para <strong>Cualquier persona</strong> y que la URL termine en <code>/exec</code>.<br><small>' + escapeHtml(err && err.message ? err.message : err) + '</small></div>';
           }
         });
@@ -675,6 +675,14 @@
       );
     }
 
+    function compareText(a, b) {
+      var sa = normalize(String(a || '').trim());
+      var sb = normalize(String(b || '').trim());
+      if (sa < sb) return -1;
+      if (sa > sb) return 1;
+      return 0;
+    }
+
     function getTaxonRank(item) {
       if (item.tipo === 'moderacion') return 3;
       var gen = String(item.genero || '').trim();
@@ -706,12 +714,31 @@
       });
 
       filteredItems.sort(function(a, b) {
-        var diff = getTaxonRank(a) - getTaxonRank(b);
-        if (diff !== 0) return diff;
+        var rankA = getTaxonRank(a);
+        var rankB = getTaxonRank(b);
+        if (rankA !== rankB) return rankA - rankB;
+
+        if (rankA === 0) {
+          var famDiff = compareText(a.familia, b.familia);
+          if (famDiff !== 0) return famDiff;
+        } else if (rankA === 1) {
+          var genDiff1 = compareText(a.genero, b.genero);
+          if (genDiff1 !== 0) return genDiff1;
+          var famDiff1 = compareText(a.familia, b.familia);
+          if (famDiff1 !== 0) return famDiff1;
+        } else if (rankA === 2) {
+          var genDiff2 = compareText(a.genero, b.genero);
+          if (genDiff2 !== 0) return genDiff2;
+          var spDiff = compareText(a.especie, b.especie);
+          if (spDiff !== 0) return spDiff;
+          var famDiff2 = compareText(a.familia, b.familia);
+          if (famDiff2 !== 0) return famDiff2;
+        }
+
         return allItems.indexOf(a) - allItems.indexOf(b);
       });
 
-      statusText.textContent = 'v9 · ' + filteredItems.length + ' resultados';
+      statusText.textContent = 'v10 · ' + filteredItems.length + ' resultados';
 
       if (allItems.length === 0) {
         listEl.innerHTML = '<div class="empty">No se encontraron filas en la pestaña <strong>Taxones</strong>.</div>';
