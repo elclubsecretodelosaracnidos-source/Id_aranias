@@ -21,6 +21,8 @@
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #3b82f6;
+      --pink: #f472b6;
+      --sky: #38bdf8;
       --copied: #22c55e;
     }
 
@@ -168,26 +170,68 @@
 
     .head-mods {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
+      align-items: center;
     }
 
     .mod-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
       background: #232a35;
       border: 1px solid #384454;
       color: #cbd5e1;
-      padding: 4px 8px;
+      padding: 0 8px;
       border-radius: 6px;
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      line-height: 1.2;
+      line-height: 1;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
     }
 
-    .mod-btn.on {
+    .mod-btn svg {
+      display: block;
+      pointer-events: none;
+    }
+
+    .mod-btn.sex-btn {
+      width: 30px;
+      padding: 0;
+    }
+
+    .mod-btn.btn-fem {
+      background: rgba(244, 114, 182, 0.12);
+      border-color: rgba(244, 114, 182, 0.55);
+      color: var(--pink);
+    }
+
+    .mod-btn.btn-fem.on {
+      background: var(--pink);
+      border-color: #f9a8d4;
+      color: #0b0f14;
+      box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.45);
+    }
+
+    .mod-btn.btn-male {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: var(--sky);
+    }
+
+    .mod-btn.btn-male.on {
+      background: var(--sky);
+      border-color: #7dd3fc;
+      color: #0b0f14;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .mod-btn.btn-juv.on {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: #ffffff;
     }
 
     .preview-box {
@@ -331,7 +375,7 @@
 
   <div class="container">
     <div class="status-line">
-      <span id="statusText">v6 · Cargando...</span>
+      <span id="statusText">v7 · Cargando...</span>
       <span>Toca el recuadro para copiar</span>
     </div>
     <div id="list"></div>
@@ -350,6 +394,9 @@
   <script>
     var API_URL = 'https://script.google.com/macros/s/AKfycbxPFAU4iiOAna5xZV_abnD3RLbKruvr2P8mKunpHxaZhqsq1I8tV1kR0337kpaQzB4xsw/exec';
     var CACHE_KEY = 'aracnidos_catalogo_v6';
+
+    var ICON_FEM = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><line x1="12" y1="14.5" x2="12" y2="21.5"/><line x1="8.5" y1="18.2" x2="15.5" y2="18.2"/></svg>';
+    var ICON_MALE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.8" cy="14.2" r="5.5"/><line x1="13.7" y1="10.3" x2="20" y2="4"/><polyline points="14.5 4 20 4 20 9.5"/></svg>';
 
     var allItems = [];
     var filteredItems = [];
@@ -392,7 +439,7 @@
 
     function getState(id) {
       if (!cardStates[id]) {
-        cardStates[id] = { macho: false, juvenil: false };
+        cardStates[id] = { hembra: false, macho: false, juvenil: false };
       }
       return cardStates[id];
     }
@@ -412,7 +459,9 @@
       if (item.tipo === 'moderacion') return item.texto;
 
       var prefix = '';
-      if (st.macho && st.juvenil) prefix = 'Macho juvenil de ';
+      if (st.hembra && st.juvenil) prefix = 'Hembra juvenil de ';
+      else if (st.hembra) prefix = 'Hembra de ';
+      else if (st.macho && st.juvenil) prefix = 'Macho juvenil de ';
       else if (st.macho) prefix = 'Macho de ';
       else if (st.juvenil) prefix = 'Juvenil de ';
 
@@ -437,7 +486,7 @@
 
     function applyData(data, resetStates) {
       if (data && data.error) {
-        statusText.textContent = 'v6 · Error en planilla';
+        statusText.textContent = 'v7 · Error en planilla';
         listEl.innerHTML = '<div class="empty">⚠️ Error al leer la planilla: ' + escapeHtml(data.error) + '</div>';
         return;
       }
@@ -474,13 +523,13 @@
 
     function loadFromApi(isManual) {
       if (!API_URL || API_URL.indexOf('script.google.com') === -1) {
-        statusText.textContent = 'v6 · Falta configurar URL';
-        listEl.innerHTML = '<div class="empty">⚠️ Edita <strong>index.html</strong> en GitHub y reemplaza <code>PEGA_AQUI_TU_URL_EXEC</code> por tu URL de Apps Script terminada en <code>/exec</code>.</div>';
+        statusText.textContent = 'v7 · Falta configurar URL';
+        listEl.innerHTML = '<div class="empty">⚠️ Revisa la línea <code>API_URL</code> en <strong>index.html</strong>.</div>';
         return;
       }
 
       if (isManual || allItems.length === 0) {
-        statusText.textContent = 'v6 · Actualizando...';
+        statusText.textContent = 'v7 · Actualizando...';
       }
 
       fetch(buildApiUrl(), { redirect: 'follow' })
@@ -495,10 +544,10 @@
         })
         .catch(function(err) {
           if (allItems.length > 0) {
-            statusText.textContent = 'v6 · ' + filteredItems.length + ' resultados (copia local)';
+            statusText.textContent = 'v7 · ' + filteredItems.length + ' resultados (copia local)';
             if (isManual) showToast('Sin conexión · copia local');
           } else {
-            statusText.textContent = 'v6 · Error al cargar';
+            statusText.textContent = 'v7 · Error al cargar';
             listEl.innerHTML = '<div class="empty">⚠️ No se pudo conectar con Google Sheets.<br>Verifica que la Web App esté publicada con acceso para <strong>Cualquier persona</strong> y que la URL termine en <code>/exec</code>.<br><small>' + escapeHtml(err && err.message ? err.message : err) + '</small></div>';
           }
         });
@@ -531,8 +580,9 @@
             (titleFam ? '<span class="taxon-fam">' + escapeHtml(titleFam) + '</span>' : '') +
           '</span>' +
           '<div class="head-mods">' +
-            '<button class="mod-btn ' + (st.macho ? 'on' : '') + '" data-action="macho">Macho</button>' +
-            '<button class="mod-btn ' + (st.juvenil ? 'on' : '') + '" data-action="juvenil">Juvenil</button>' +
+            '<button type="button" class="mod-btn sex-btn btn-fem' + (st.hembra ? ' on' : '') + '" data-action="hembra" title="Hembra" aria-label="Hembra" aria-pressed="' + st.hembra + '">' + ICON_FEM + '</button>' +
+            '<button type="button" class="mod-btn sex-btn btn-male' + (st.macho ? ' on' : '') + '" data-action="macho" title="Macho" aria-label="Macho" aria-pressed="' + st.macho + '">' + ICON_MALE + '</button>' +
+            '<button type="button" class="mod-btn btn-juv' + (st.juvenil ? ' on' : '') + '" data-action="juvenil" aria-pressed="' + st.juvenil + '">Juvenil</button>' +
           '</div>' +
         '</div>' +
         '<div class="preview-box" data-action="copy">' +
@@ -560,7 +610,7 @@
         return true;
       });
 
-      statusText.textContent = 'v6 · ' + filteredItems.length + ' resultados';
+      statusText.textContent = 'v7 · ' + filteredItems.length + ' resultados';
 
       if (allItems.length === 0) {
         listEl.innerHTML = '<div class="empty">No se encontraron filas en la pestaña <strong>Taxones</strong>.</div>';
@@ -682,8 +732,12 @@
         return;
       }
 
-      if (action === 'macho') {
+      if (action === 'hembra') {
+        st.hembra = !st.hembra;
+        if (st.hembra) st.macho = false;
+      } else if (action === 'macho') {
         st.macho = !st.macho;
+        if (st.macho) st.hembra = false;
       } else if (action === 'juvenil') {
         st.juvenil = !st.juvenil;
       }
