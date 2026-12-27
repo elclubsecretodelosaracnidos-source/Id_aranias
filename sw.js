@@ -1,4 +1,4 @@
-var CACHE_NAME = 'id-aranas-v6';
+var CACHE_NAME = 'id-aranas-v7';
 var SHELL_ASSETS = [
   './',
   './index.html',
