@@ -136,33 +136,37 @@
 
     .mode-row {
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
+      gap: 5px;
       margin-top: 7px;
+      width: 100%;
     }
 
     .mode-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 4px;
       height: 30px;
-      padding: 0 11px 0 6px;
+      padding: 0 8px 0 5px;
       border-radius: 999px;
       border: 1px solid #334155;
       background: #171e28;
       color: #cbd5e1;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s, color 0.15s;
-      max-width: 100%;
     }
 
-    .mode-toggle:active { transform: scale(0.98); }
+    .mode-toggle:active { transform: scale(0.97); }
 
     .toggle-switch {
       position: relative;
-      width: 28px;
-      height: 16px;
+      width: 24px;
+      height: 14px;
       border-radius: 999px;
       background: #334155;
       flex-shrink: 0;
@@ -174,8 +178,8 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       background: #cbd5e1;
       transition: transform 0.15s, background 0.15s;
@@ -194,8 +198,98 @@
     }
 
     .mode-toggle.on .toggle-switch::after {
-      transform: translateX(12px);
+      transform: translateX(10px);
       background: #fde68a;
+    }
+
+    .mode-toggle.cf-toggle.on {
+      background: #38bdf8;
+      border-color: #7dd3fc;
+      color: #0b0f14;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    .mode-toggle.cf-toggle.on .toggle-switch::after {
+      background: #bae6fd;
+    }
+
+    .cf-label {
+      font-style: italic;
+    }
+
+    .mode-sep {
+      width: 1px;
+      height: 20px;
+      background: #334155;
+      flex-shrink: 0;
+    }
+
+    .country-filters {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .flag-btn {
+      width: 34px;
+      height: 30px;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #171e28;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.15s, border-color 0.15s, box-shadow 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .flag-btn:active { transform: scale(0.94); }
+
+    .flag-btn svg {
+      display: block;
+      width: 22px;
+      height: 15px;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .country-filters.has-filter .flag-btn:not(.on) {
+      opacity: 0.40;
+    }
+
+    .flag-btn.on {
+      opacity: 1;
+      border-color: #38bdf8;
+      background: #1e293b;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    @media (max-width: 355px) {
+      .mode-row { gap: 4px; }
+      .mode-toggle {
+        padding: 0 6px 0 4px;
+        gap: 3px;
+        font-size: 10.5px;
+      }
+      .toggle-switch {
+        width: 20px;
+        height: 12px;
+      }
+      .toggle-switch::after {
+        width: 8px;
+        height: 8px;
+      }
+      .mode-toggle.on .toggle-switch::after {
+        transform: translateX(8px);
+      }
+      .country-filters { gap: 3px; }
+      .flag-btn { width: 31px; }
+      .flag-btn svg { width: 20px; height: 14px; }
     }
 
     .container {
@@ -223,6 +317,17 @@
       font-size: 10.5px;
       color: #cbd5e1;
       white-space: nowrap;
+    }
+
+    .country-empty-note {
+      background: rgba(51, 65, 85, 0.35);
+      border: 1px dashed #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      text-align: center;
+      font-size: 12.5px;
+      color: #cbd5e1;
     }
 
     .card {
@@ -569,16 +674,56 @@
         </button>
       </div>
       <div class="mode-row">
-        <button type="button" id="toxicBtn" class="mode-toggle" aria-pressed="false" title="Reemplaza 'importancia médica' por 'importancia médico-toxicológica' mientras la app esté abierta">
+        <button type="button" id="toxicBtn" class="mode-toggle" aria-pressed="false" aria-label="Importancia médico-toxicológica" title="Cambia 'importancia médica', 'no es/son de peligro' y 'no es/son venenosas' a importancia médico-toxicológica">
           <span class="toggle-switch" aria-hidden="true"></span>
-          <span>Importancia médico-toxicológica</span>
+          <span>Méd-tox</span>
         </button>
+        <button type="button" id="cfBtn" class="mode-toggle cf-toggle" aria-pressed="false" aria-label="Agregar confer (cf.)" title="Agrega 'cf.' entre género y especie en las fichas que tienen especie exacta">
+          <span class="toggle-switch" aria-hidden="true"></span>
+          <span class="cf-label">cf.</span>
+        </button>
+        <span class="mode-sep" aria-hidden="true"></span>
+        <div id="countryFilters" class="country-filters" role="group" aria-label="Filtrar por país">
+          <button type="button" class="flag-btn" data-pais="ARG" aria-pressed="false" title="Argentina" aria-label="Filtrar por Argentina">
+            <svg viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="5.34" y="0" fill="#74ACDF"/>
+              <rect width="24" height="5.34" y="5.33" fill="#FFFFFF"/>
+              <rect width="24" height="5.34" y="10.66" fill="#74ACDF"/>
+              <circle cx="12" cy="8" r="1.85" fill="#F6B40E"/>
+            </svg>
+          </button>
+          <button type="button" class="flag-btn" data-pais="CHL" aria-pressed="false" title="Chile" aria-label="Filtrar por Chile">
+            <svg viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#FFFFFF"/>
+              <rect width="24" height="8" y="8" fill="#D52B1E"/>
+              <rect width="8" height="8" fill="#0039A6"/>
+              <polygon fill="#FFFFFF" points="4.00,1.80 4.50,3.31 6.09,3.32 4.81,4.26 5.29,5.78 4.00,4.85 2.71,5.78 3.19,4.26 1.91,3.32 3.50,3.31"/>
+            </svg>
+          </button>
+          <button type="button" class="flag-btn" data-pais="MEX" aria-pressed="false" title="México" aria-label="Filtrar por México">
+            <svg viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" x="0" fill="#006847"/>
+              <rect width="8" height="16" x="8" fill="#FFFFFF"/>
+              <rect width="8" height="16" x="16" fill="#CE1126"/>
+              <circle cx="12" cy="8" r="1.9" fill="#8C6239"/>
+              <circle cx="12" cy="8.5" r="0.85" fill="#006847"/>
+            </svg>
+          </button>
+          <button type="button" class="flag-btn" data-pais="OTRO" aria-pressed="false" title="Otros países" aria-label="Filtrar por otros países">
+            <svg viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#64748b"/>
+              <circle cx="12" cy="8" r="4.6" fill="none" stroke="#e2e8f0" stroke-width="1.2"/>
+              <ellipse cx="12" cy="8" rx="2.1" ry="4.6" fill="none" stroke="#e2e8f0" stroke-width="1.1"/>
+              <line x1="7.4" y1="8" x2="16.6" y2="8" stroke="#e2e8f0" stroke-width="1.1"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
     <div class="container">
       <div class="status-line">
-        <span id="statusText">v14 · Cargando...</span>
+        <span id="statusText">v15 · Cargando...</span>
         <span class="credit">Creado por Ximena Odriozola</span>
       </div>
       <div id="list"></div>
@@ -602,8 +747,16 @@
 
   <script>
     var API_URL = 'https://script.google.com/macros/s/AKfycbxPFAU4iiOAna5xZV_abnD3RLbKruvr2P8mKunpHxaZhqsq1I8tV1kR0337kpaQzB4xsw/exec';
-    var CACHE_KEY = 'aracnidos_catalogo_v6';
+    var CACHE_KEY = 'aracnidos_catalogo_v7';
+    var COUNTRY_KEY = 'id_aranas_pais_v1';
+    var APP_VERSION = 'v15';
     var VARIANT_COUNT = 6;
+    var COUNTRY_NAMES = {
+      ARG: 'Argentina',
+      CHL: 'Chile',
+      MEX: 'México',
+      OTRO: 'Otros países'
+    };
 
     var ICON_FEM = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><line x1="12" y1="14.5" x2="12" y2="21.5"/><line x1="8.5" y1="18.2" x2="15.5" y2="18.2"/></svg>';
     var ICON_MALE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.8" cy="14.2" r="5.5"/><line x1="13.7" y1="10.3" x2="20" y2="4"/><polyline points="14.5 4 20 4 20 9.5"/></svg>';
@@ -615,12 +768,16 @@
     var toastTimer = null;
     var pipWin = null;
     var toxicMode = false;
+    var cfMode = false;
+    var selectedCountry = '';
 
     var appShell = document.getElementById('appShell');
     var pipPlaceholder = document.getElementById('pipPlaceholder');
     var pipReturnBtn = document.getElementById('pipReturnBtn');
     var pipBtn = document.getElementById('pipBtn');
     var toxicBtn = document.getElementById('toxicBtn');
+    var cfBtn = document.getElementById('cfBtn');
+    var countryFilters = document.getElementById('countryFilters');
     var searchInput = document.getElementById('search');
     var clearBtn = document.getElementById('clearBtn');
     var reloadBtn = document.getElementById('reloadBtn');
@@ -646,6 +803,31 @@
 
     function getActiveNav() {
       return (pipWin && !pipWin.closed && pipWin.navigator) ? pipWin.navigator : navigator;
+    }
+
+    function loadSavedCountry() {
+      try {
+        var saved = localStorage.getItem(COUNTRY_KEY) || '';
+        if (COUNTRY_NAMES[saved]) return saved;
+      } catch (e) {}
+      return '';
+    }
+
+    function saveCountry(code) {
+      try {
+        if (code) localStorage.setItem(COUNTRY_KEY, code);
+        else localStorage.removeItem(COUNTRY_KEY);
+      } catch (e) {}
+    }
+
+    function updateCountryButtons() {
+      countryFilters.classList.toggle('has-filter', Boolean(selectedCountry));
+      var btns = countryFilters.querySelectorAll('.flag-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var isOn = btns[i].getAttribute('data-pais') === selectedCountry;
+        btns[i].classList.toggle('on', isOn);
+        btns[i].setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      }
     }
 
     function normalize(str) {
@@ -683,6 +865,13 @@
       return cardStates[id];
     }
 
+    function resetItemState(id) {
+      if (!cardStates[id]) return false;
+      var hadAny = cardStates[id].hembra || cardStates[id].macho || cardStates[id].juvenil;
+      cardStates[id] = { hembra: false, macho: false, juvenil: false };
+      return hadAny;
+    }
+
     function getEffectiveStatus(item, st) {
       if (st.macho && item.estatusMacho) return item.estatusMacho;
       return item.estatus || '';
@@ -694,13 +883,48 @@
       return /[.!?]$/.test(s) ? s : s + '.';
     }
 
+    function hasExactSpecies(item) {
+      if (!item || item.tipo === 'moderacion') return false;
+      var gen = String(item.genero || '').trim();
+      var sp = String(item.especie || '').trim();
+      if (!gen || !sp) return false;
+      if (/^(sp|spp|cf|aff)\.?$/i.test(sp)) return false;
+      if (/^cf\.\s+/i.test(sp)) return false;
+      return true;
+    }
+
+    function formatTaxonName(item) {
+      if (!item.genero) return item.familia || '';
+      var sp = String(item.especie || '').trim() || 'sp.';
+      if (cfMode && hasExactSpecies(item)) {
+        return item.genero + ' cf. ' + sp;
+      }
+      return item.genero + ' ' + sp;
+    }
+
     function applyToxicMode(str) {
       if (!toxicMode || !str) return str;
-      return String(str).replace(/\b(importancia)\s+(m[eé]dica)(?!\s*-\s*toxicol[oó]gica)\b/gi, function(_, imp, med) {
+      var out = String(str);
+      out = out.replace(/\b(no\s+(?:es|son))\s+(de\s+peligro)\b/gi, function(_, prefix, rest) {
+        if (rest === rest.toUpperCase()) return prefix + ' DE IMPORTANCIA MÉDICO-TOXICOLÓGICA';
+        return prefix + ' de importancia médico-toxicológica';
+      });
+      out = out.replace(/\b(no\s+(?:es|son))\s+(venenos[ao]s?)\b/gi, function(_, prefix, rest) {
+        if (rest === rest.toUpperCase()) return prefix + ' DE IMPORTANCIA MÉDICO-TOXICOLÓGICA';
+        return prefix + ' de importancia médico-toxicológica';
+      });
+      out = out.replace(/\b(importancia)\s+(m[eé]dic[ao])(?!\s*-\s*toxicol[oó]gica)\b/gi, function(_, imp, med) {
         if (med === med.toUpperCase()) return imp + ' MÉDICO-TOXICOLÓGICA';
         if (med.charAt(0) === med.charAt(0).toUpperCase()) return imp + ' Médico-toxicológica';
         return imp + ' médico-toxicológica';
       });
+      return out;
+    }
+
+    function matchesCountry(item) {
+      if (!selectedCountry) return true;
+      if (item.tipo === 'moderacion') return true;
+      return Array.isArray(item.paises) && item.paises.indexOf(selectedCountry) !== -1;
     }
 
     function buildText(item, st) {
@@ -715,8 +939,7 @@
 
       var taxonPart = '';
       if (item.genero) {
-        var sp = item.especie || 'sp.';
-        taxonPart = item.genero + ' ' + sp;
+        taxonPart = formatTaxonName(item);
         if (item.familia) taxonPart += ' (' + item.familia + ')';
       } else if (item.familia) {
         taxonPart = item.familia;
@@ -783,7 +1006,7 @@
 
     function applyData(data, resetStates) {
       if (data && data.error) {
-        statusText.textContent = 'v14 · Error en planilla';
+        statusText.textContent = APP_VERSION + ' · Error en planilla';
         listEl.innerHTML = '<div class="empty">⚠️ Error al leer la planilla: ' + escapeHtml(data.error) + '</div>';
         return;
       }
@@ -821,13 +1044,13 @@
 
     function loadFromApi(isManual) {
       if (!API_URL || API_URL.indexOf('script.google.com') === -1) {
-        statusText.textContent = 'v14 · Falta configurar URL';
+        statusText.textContent = APP_VERSION + ' · Falta configurar URL';
         listEl.innerHTML = '<div class="empty">⚠️ Revisa la línea <code>API_URL</code> en <strong>index.html</strong>.</div>';
         return;
       }
 
       if (isManual || allItems.length === 0) {
-        statusText.textContent = 'v14 · Actualizando...';
+        statusText.textContent = APP_VERSION + ' · Actualizando...';
       }
 
       fetch(buildApiUrl(), { redirect: 'follow' })
@@ -842,10 +1065,10 @@
         })
         .catch(function(err) {
           if (allItems.length > 0) {
-            statusText.textContent = 'v14 · ' + filteredItems.length + ' resultados (copia local)';
+            statusText.textContent = APP_VERSION + ' · ' + filteredItems.length + ' resultados (copia local)';
             if (isManual) showToast('Sin conexión · copia local');
           } else {
-            statusText.textContent = 'v14 · Error al cargar';
+            statusText.textContent = APP_VERSION + ' · Error al cargar';
             listEl.innerHTML = '<div class="empty">⚠️ No se pudo conectar con Google Sheets.<br>Verifica que la Web App esté publicada con acceso para <strong>Cualquier persona</strong> y que la URL termine en <code>/exec</code>.<br><small>' + escapeHtml(err && err.message ? err.message : err) + '</small></div>';
           }
         });
@@ -867,9 +1090,7 @@
         );
       }
 
-      var titleMain = item.genero
-        ? item.genero + ' ' + (item.especie || 'sp.')
-        : item.familia;
+      var titleMain = formatTaxonName(item);
       var titleFam = item.genero && item.familia ? '(' + item.familia + ')' : '';
 
       return (
@@ -916,11 +1137,12 @@
       clearBtn.style.display = q ? 'flex' : 'none';
 
       filteredItems = allItems.filter(function(item) {
+        if (!matchesCountry(item)) return false;
         if (terms.length === 0) return true;
 
         var haystack = item.tipo === 'moderacion'
           ? normalize(item.tema + ' ' + item.alias + ' ' + applyToxicMode(item.texto))
-          : normalize(item.genero + ' ' + item.especie + ' ' + item.familia + ' ' + item.nombreComun + ' ' + applyToxicMode(item.estatus) + ' ' + applyToxicMode(item.estatusMacho) + ' ' + item.alias);
+          : normalize(formatTaxonName(item) + ' ' + item.genero + ' ' + item.especie + ' ' + item.familia + ' ' + item.nombreComun + ' ' + applyToxicMode(item.estatus) + ' ' + applyToxicMode(item.estatusMacho) + ' ' + item.alias);
 
         for (var i = 0; i < terms.length; i++) {
           if (haystack.indexOf(terms[i]) === -1) return false;
@@ -953,7 +1175,16 @@
         return allItems.indexOf(a) - allItems.indexOf(b);
       });
 
-      statusText.textContent = 'v14 · ' + filteredItems.length + ' resultados';
+      var taxonMatches = 0;
+      for (var t = 0; t < filteredItems.length; t++) {
+        if (filteredItems[t].tipo !== 'moderacion') taxonMatches++;
+      }
+
+      var statusLabel = APP_VERSION + ' · ' + filteredItems.length + ' resultados';
+      if (selectedCountry) {
+        statusLabel += ' · ' + (selectedCountry === 'OTRO' ? 'Otros' : selectedCountry);
+      }
+      statusText.textContent = statusLabel;
 
       if (allItems.length === 0) {
         listEl.innerHTML = '<div class="empty">No se encontraron filas en la pestaña <strong>Taxones</strong>.</div>';
@@ -961,11 +1192,19 @@
       }
 
       if (filteredItems.length === 0) {
-        listEl.innerHTML = '<div class="empty">Sin coincidencias.</div>';
+        var emptyMsg = selectedCountry
+          ? 'Sin coincidencias en <strong>' + escapeHtml(COUNTRY_NAMES[selectedCountry]) + '</strong>.'
+          : 'Sin coincidencias.';
+        listEl.innerHTML = '<div class="empty">' + emptyMsg + '</div>';
         return;
       }
 
-      listEl.innerHTML = filteredItems.map(function(item, idx) {
+      var noticeHtml = '';
+      if (selectedCountry && taxonMatches === 0 && !q) {
+        noticeHtml = '<div class="country-empty-note">Todavía no hay taxones marcados para <strong>' + escapeHtml(COUNTRY_NAMES[selectedCountry]) + '</strong>.</div>';
+      }
+
+      listEl.innerHTML = noticeHtml + filteredItems.map(function(item, idx) {
         var origIdx = allItems.indexOf(item);
         var varClass = (variantColorMap[origIdx] !== undefined) ? ' var-c' + variantColorMap[origIdx] : '';
         return '<div class="card' + varClass + '" data-idx="' + idx + '">' + renderCardInner(item) + '</div>';
@@ -1023,13 +1262,22 @@
       var markCopied = function() {
         hideManualBox();
         showToast('✓ Copiado');
-        if (cardEl) {
+
+        var hadMods = (item.tipo !== 'moderacion') && resetItemState(item.id);
+
+        if (cardEl && cardEl.isConnected) {
+          if (hadMods) {
+            cardEl.innerHTML = renderCardInner(item);
+          }
           cardEl.classList.add('copied');
           var icon = cardEl.querySelector('.copy-icon');
           if (icon) icon.textContent = '✓';
-          setTimeout(function() {
+          if (cardEl._copyTimer) clearTimeout(cardEl._copyTimer);
+          cardEl._copyTimer = setTimeout(function() {
+            if (!cardEl.isConnected) return;
             cardEl.classList.remove('copied');
-            if (icon) icon.textContent = '📋';
+            var iconLater = cardEl.querySelector('.copy-icon');
+            if (iconLater) iconLater.textContent = '📋';
           }, 1100);
         }
       };
@@ -1171,6 +1419,25 @@
       showToast(toxicMode ? '✓ Médico-toxicológica activado' : 'Modo estándar restaurado');
     });
 
+    cfBtn.addEventListener('click', function() {
+      cfMode = !cfMode;
+      cfBtn.classList.toggle('on', cfMode);
+      cfBtn.setAttribute('aria-pressed', cfMode ? 'true' : 'false');
+      render();
+      showToast(cfMode ? '✓ Modo cf. activado' : 'Modo cf. desactivado');
+    });
+
+    countryFilters.addEventListener('click', function(e) {
+      var btn = findParent(e.target, 'data-pais');
+      if (!btn) return;
+      var code = btn.getAttribute('data-pais');
+      selectedCountry = (selectedCountry === code) ? '' : code;
+      saveCountry(selectedCountry);
+      updateCountryButtons();
+      render();
+      showToast(selectedCountry ? ('Filtro: ' + COUNTRY_NAMES[selectedCountry]) : 'Mostrando todos los países');
+    });
+
     reloadBtn.addEventListener('click', function() {
       loadFromApi(true);
     });
@@ -1181,6 +1448,8 @@
       });
     }
 
+    selectedCountry = loadSavedCountry();
+    updateCountryButtons();
     loadCache();
     loadFromApi(false);
   </script>
