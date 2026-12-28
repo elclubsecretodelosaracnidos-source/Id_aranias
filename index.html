@@ -686,10 +686,782 @@
         <div id="countryFilters" class="country-filters" role="group" aria-label="Filtrar por país">
           <button type="button" class="flag-btn" data-pais="ARG" aria-pressed="false" title="Argentina" aria-label="Filtrar por Argentina">
             <svg viewBox="0 0 24 16" aria-hidden="true">
-              <rect width="24" height="5.34" y="0" fill="#74ACDF"/>
-              <rect width="24" height="5.34" y="5.33" fill="#FFFFFF"/>
-              <rect width="24" height="5.34" y="10.66" fill="#74ACDF"/>
-              <circle cx="12" cy="8" r="1.85" fill="#F6B40E"/>
+              <rect width="24" height="5.34" y="0" fill="#74ACDF"></rect>
+              <rect width="24" height="5.34" y="5.33" fill="#FFFFFF"></rect>
+              <rect width="24" height="5.34" y="10.66" fill="#74ACDF"></rect>
+              <circle cx="12" cy="8" r="1.85" fill="#F6B40E"></circle>
             </svg>
           </button>
-          <button type="button" class="flag-btn" data-pais="CHL" aria-pressed="false" title="Chile" aria-label="Filtr
+          <button type="button" class="flag-btn" data-pais="CHL" aria-pressed="false" title="Chile" aria-label="Filtrar por Chile">
+            <svg viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#FFFFFF"></rect>
+              <rect width="24" height="8" y="8" fill="#D52B1E"></rect>
+              <rect width="8" height="8" fill="#0039A6"></rect>
+              <polygon fill="#FFFFFF" points="4.00,1.80 4.50,3.31 6.09,3.32 4.81,4.26 5.29,5.78 4.00,4.85 2.71,5.78 3.19,4.26 1.91,3.32 3.50,3.31"></polygon>
+            </svg>
+          </button>
+          <button type="button" class="flag-btn" data-pais="MEX" aria-pressed="false" title="México" aria-label="Filtrar por México">
+            <svg viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" x="0" fill="#006847"></rect>
+              <rect width="8" height="16" x="8" fill="#FFFFFF"></rect>
+              <rect width="8" height="16" x="16" fill="#CE1126"></rect>
+              <circle cx="12" cy="8" r="1.9" fill="#8C6239"></circle>
+              <circle cx="12" cy="8.5" r="0.85" fill="#006847"></circle>
+            </svg>
+          </button>
+          <button type="button" class="flag-btn" data-pais="OTRO" aria-pressed="false" title="Otros países" aria-label="Filtrar por otros países">
+            <svg viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#64748b"></rect>
+              <circle cx="12" cy="8" r="4.6" fill="none" stroke="#e2e8f0" stroke-width="1.2"></circle>
+              <ellipse cx="12" cy="8" rx="2.1" ry="4.6" fill="none" stroke="#e2e8f0" stroke-width="1.1"></ellipse>
+              <line x1="7.4" y1="8" x2="16.6" y2="8" stroke="#e2e8f0" stroke-width="1.1"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="status-line">
+        <span id="statusText">v16 · Cargando...</span>
+        <span class="credit">Creado por Ximena Odriozola</span>
+      </div>
+      <div id="list"></div>
+    </div>
+
+    <div id="manualBox">
+      <div class="manual-head">
+        <span>Copia manual (Ctrl+C o mantén presionado → Copiar)</span>
+        <button type="button" id="manualClose" class="manual-close">×</button>
+      </div>
+      <textarea id="manualText" rows="2" readonly></textarea>
+    </div>
+
+    <div id="toast">✓ Copiado</div>
+  </div>
+
+  <div id="pipPlaceholder">
+    <p><strong>ID Arañas</strong> está abierta en la ventana flotante encima de la pantalla.</p>
+    <button type="button" id="pipReturnBtn">Traer de vuelta a esta pestaña</button>
+  </div>
+
+  <script>
+    var API_URL = 'https://script.google.com/macros/s/AKfycbxPFAU4iiOAna5xZV_abnD3RLbKruvr2P8mKunpHxaZhqsq1I8tV1kR0337kpaQzB4xsw/exec';
+    var CACHE_KEY = 'aracnidos_catalogo_v7';
+    var APP_VERSION = 'v16';
+    var VARIANT_COUNT = 6;
+    var COUNTRY_NAMES = {
+      ARG: 'Argentina',
+      CHL: 'Chile',
+      MEX: 'México',
+      OTRO: 'Otros países'
+    };
+
+    var ICON_FEM = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><line x1="12" y1="14.5" x2="12" y2="21.5"/><line x1="8.5" y1="18.2" x2="15.5" y2="18.2"/></svg>';
+    var ICON_MALE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.8" cy="14.2" r="5.5"/><line x1="13.7" y1="10.3" x2="20" y2="4"/><polyline points="14.5 4 20 4 20 9.5"/></svg>';
+
+    var allItems = [];
+    var filteredItems = [];
+    var cardStates = {};
+    var variantColorMap = {};
+    var toastTimer = null;
+    var pipWin = null;
+    var toxicMode = false;
+    var cfMode = false;
+    var selectedCountry = '';
+
+    var appShell = document.getElementById('appShell');
+    var pipPlaceholder = document.getElementById('pipPlaceholder');
+    var pipReturnBtn = document.getElementById('pipReturnBtn');
+    var pipBtn = document.getElementById('pipBtn');
+    var toxicBtn = document.getElementById('toxicBtn');
+    var cfBtn = document.getElementById('cfBtn');
+    var countryFilters = document.getElementById('countryFilters');
+    var searchInput = document.getElementById('search');
+    var clearBtn = document.getElementById('clearBtn');
+    var reloadBtn = document.getElementById('reloadBtn');
+    var listEl = document.getElementById('list');
+    var statusText = document.getElementById('statusText');
+    var toastEl = document.getElementById('toast');
+    var manualBox = document.getElementById('manualBox');
+    var manualText = document.getElementById('manualText');
+    var manualClose = document.getElementById('manualClose');
+
+    function isDesktopPipSupported() {
+      var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      return !isMobile && Boolean(window.documentPictureInPicture && window.documentPictureInPicture.requestWindow);
+    }
+
+    if (isDesktopPipSupported()) {
+      pipBtn.style.display = 'inline-flex';
+    }
+
+    function getActiveDoc() {
+      return (pipWin && !pipWin.closed) ? pipWin.document : document;
+    }
+
+    function getActiveNav() {
+      return (pipWin && !pipWin.closed && pipWin.navigator) ? pipWin.navigator : navigator;
+    }
+
+    function updateCountryButtons() {
+      countryFilters.classList.toggle('has-filter', Boolean(selectedCountry));
+      var btns = countryFilters.querySelectorAll('.flag-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var isOn = btns[i].getAttribute('data-pais') === selectedCountry;
+        btns[i].classList.toggle('on', isOn);
+        btns[i].setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      }
+    }
+
+    function resetCountryFilter() {
+      selectedCountry = '';
+      updateCountryButtons();
+      render();
+    }
+
+    function normalize(str) {
+      var s = String(str || '').toLowerCase();
+      if (s.normalize) {
+        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+      return s;
+    }
+
+    function normClean(str) {
+      return normalize(String(str || '')).replace(/\s+/g, ' ').trim();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function findParent(el, attrName) {
+      while (el && el.nodeType === 1) {
+        if (el.getAttribute && el.getAttribute(attrName) !== null) return el;
+        el = el.parentNode;
+      }
+      return null;
+    }
+
+    function getState(id) {
+      if (!cardStates[id]) {
+        cardStates[id] = { hembra: false, macho: false, juvenil: false };
+      }
+      return cardStates[id];
+    }
+
+    function resetItemState(id) {
+      if (!cardStates[id]) return false;
+      var hadAny = cardStates[id].hembra || cardStates[id].macho || cardStates[id].juvenil;
+      cardStates[id] = { hembra: false, macho: false, juvenil: false };
+      return hadAny;
+    }
+
+    function getEffectiveStatus(item, st) {
+      if (st.macho && item.estatusMacho) return item.estatusMacho;
+      return item.estatus || '';
+    }
+
+    function ensurePeriod(str) {
+      var s = String(str || '').trim();
+      if (!s) return '';
+      return /[.!?]$/.test(s) ? s : s + '.';
+    }
+
+    function hasExactSpecies(item) {
+      if (!item || item.tipo === 'moderacion') return false;
+      var gen = String(item.genero || '').trim();
+      var sp = String(item.especie || '').trim();
+      if (!gen || !sp) return false;
+      if (/^(sp|spp|cf|aff)\.?$/i.test(sp)) return false;
+      if (/^cf\.\s+/i.test(sp)) return false;
+      return true;
+    }
+
+    function formatTaxonName(item) {
+      if (!item.genero) return item.familia || '';
+      var sp = String(item.especie || '').trim() || 'sp.';
+      if (cfMode && hasExactSpecies(item)) {
+        return item.genero + ' cf. ' + sp;
+      }
+      return item.genero + ' ' + sp;
+    }
+
+    function applyToxicMode(str) {
+      if (!toxicMode || !str) return str;
+      var out = String(str);
+      out = out.replace(/\b(no\s+(?:es|son))\s+(de\s+peligro)\b/gi, function(_, prefix, rest) {
+        if (rest === rest.toUpperCase()) return prefix + ' DE IMPORTANCIA MÉDICO-TOXICOLÓGICA';
+        return prefix + ' de importancia médico-toxicológica';
+      });
+      out = out.replace(/\b(no\s+(?:es|son))\s+(venenos[ao]s?)\b/gi, function(_, prefix, rest) {
+        if (rest === rest.toUpperCase()) return prefix + ' DE IMPORTANCIA MÉDICO-TOXICOLÓGICA';
+        return prefix + ' de importancia médico-toxicológica';
+      });
+      out = out.replace(/\b(importancia)\s+(m[eé]dic[ao])(?!\s*-\s*toxicol[oó]gica)\b/gi, function(_, imp, med) {
+        if (med === med.toUpperCase()) return imp + ' MÉDICO-TOXICOLÓGICA';
+        if (med.charAt(0) === med.charAt(0).toUpperCase()) return imp + ' Médico-toxicológica';
+        return imp + ' médico-toxicológica';
+      });
+      return out;
+    }
+
+    function matchesCountry(item) {
+      if (!selectedCountry) return true;
+      if (item.tipo === 'moderacion') return true;
+      return Array.isArray(item.paises) && item.paises.indexOf(selectedCountry) !== -1;
+    }
+
+    function buildText(item, st) {
+      if (item.tipo === 'moderacion') return applyToxicMode(item.texto);
+
+      var prefix = '';
+      if (st.hembra && st.juvenil) prefix = 'Hembra juvenil de ';
+      else if (st.hembra) prefix = 'Hembra de ';
+      else if (st.macho && st.juvenil) prefix = 'Macho juvenil de ';
+      else if (st.macho) prefix = 'Macho de ';
+      else if (st.juvenil) prefix = 'Juvenil de ';
+
+      var taxonPart = '';
+      if (item.genero) {
+        taxonPart = formatTaxonName(item);
+        if (item.familia) taxonPart += ' (' + item.familia + ')';
+      } else if (item.familia) {
+        taxonPart = item.familia;
+      }
+
+      var parts = [];
+      if (taxonPart) parts.push(ensurePeriod(prefix + taxonPart));
+      if (item.nombreComun) parts.push(ensurePeriod(item.nombreComun));
+
+      var status = applyToxicMode(getEffectiveStatus(item, st));
+      if (status) parts.push(ensurePeriod(status));
+
+      return parts.join(' ');
+    }
+
+    function getTaxonKey(item) {
+      if (item.tipo === 'moderacion') return '';
+      var gen = normClean(item.genero);
+      var fam = normClean(item.familia);
+      if (!gen && !fam) return '';
+      var sp = normClean(item.especie);
+      var spNorm = (!sp || /^(sp|spp)\.?$/.test(sp)) ? 'sp.' : sp;
+      return gen + '|' + spNorm + '|' + fam;
+    }
+
+    function getVariantSig(item) {
+      return normClean(item.nombreComun) + '|' + normClean(item.estatus) + '|' + normClean(item.estatusMacho);
+    }
+
+    function computeVariantColors() {
+      variantColorMap = {};
+      var groups = {};
+
+      for (var i = 0; i < allItems.length; i++) {
+        var key = getTaxonKey(allItems[i]);
+        if (!key) continue;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(i);
+      }
+
+      var keys = Object.keys(groups);
+      for (var k = 0; k < keys.length; k++) {
+        var idxs = groups[keys[k]];
+        if (idxs.length < 2) continue;
+
+        var sigToColor = {};
+        var distinctCount = 0;
+        for (var j = 0; j < idxs.length; j++) {
+          var sig = getVariantSig(allItems[idxs[j]]);
+          if (sigToColor[sig] === undefined) {
+            sigToColor[sig] = distinctCount;
+            distinctCount++;
+          }
+        }
+
+        if (distinctCount < 2) continue;
+
+        for (var m = 0; m < idxs.length; m++) {
+          var origIdx = idxs[m];
+          variantColorMap[origIdx] = sigToColor[getVariantSig(allItems[origIdx])] % VARIANT_COUNT;
+        }
+      }
+    }
+
+    function applyData(data, resetStates) {
+      if (data && data.error) {
+        statusText.textContent = APP_VERSION + ' · Error en planilla';
+        listEl.innerHTML = '<div class="empty">⚠️ Error al leer la planilla: ' + escapeHtml(data.error) + '</div>';
+        return;
+      }
+      var tax = (data && data.taxones) || [];
+      var mod = (data && data.moderacion) || [];
+      allItems = tax.concat(mod);
+      computeVariantColors();
+      if (resetStates) cardStates = {};
+      render();
+    }
+
+    function saveCache(data) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadCache() {
+      try {
+        var raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        var parsed = JSON.parse(raw);
+        if (parsed && ((parsed.taxones && parsed.taxones.length) || (parsed.moderacion && parsed.moderacion.length))) {
+          applyData(parsed, true);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function buildApiUrl() {
+      var base = String(API_URL || '').trim().split('?')[0];
+      return base + '?format=json&_t=' + Date.now();
+    }
+
+    function loadFromApi(isManual) {
+      if (!API_URL || API_URL.indexOf('script.google.com') === -1) {
+        statusText.textContent = APP_VERSION + ' · Falta configurar URL';
+        listEl.innerHTML = '<div class="empty">⚠️ Revisa la línea <code>API_URL</code> en <strong>index.html</strong>.</div>';
+        return;
+      }
+
+      if (isManual || allItems.length === 0) {
+        statusText.textContent = APP_VERSION + ' · Actualizando...';
+      }
+
+      fetch(buildApiUrl(), { redirect: 'follow' })
+        .then(function(res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function(data) {
+          saveCache(data);
+          applyData(data, false);
+          if (isManual) showToast('✓ Catálogo actualizado');
+        })
+        .catch(function(err) {
+          if (allItems.length > 0) {
+            statusText.textContent = APP_VERSION + ' · ' + filteredItems.length + ' resultados (copia local)';
+            if (isManual) showToast('Sin conexión · copia local');
+          } else {
+            statusText.textContent = APP_VERSION + ' · Error al cargar';
+            listEl.innerHTML = '<div class="empty">⚠️ No se pudo conectar con Google Sheets.<br>Verifica que la Web App esté publicada con acceso para <strong>Cualquier persona</strong> y que la URL termine en <code>/exec</code>.<br><small>' + escapeHtml(err && err.message ? err.message : err) + '</small></div>';
+          }
+        });
+    }
+
+    function renderCardInner(item) {
+      var st = getState(item.id);
+      var preview = buildText(item, st);
+
+      if (item.tipo === 'moderacion') {
+        return (
+          '<div class="card-head">' +
+            '<span class="taxon-label">' + escapeHtml(item.tema) + '</span>' +
+          '</div>' +
+          '<div class="preview-box" data-action="copy">' +
+            '<p class="preview-text">' + escapeHtml(preview) + '</p>' +
+            '<span class="copy-icon">📋</span>' +
+          '</div>'
+        );
+      }
+
+      var titleMain = formatTaxonName(item);
+      var titleFam = item.genero && item.familia ? '(' + item.familia + ')' : '';
+
+      return (
+        '<div class="card-head">' +
+          '<span class="taxon-label">' + escapeHtml(titleMain) +
+            (titleFam ? '<span class="taxon-fam">' + escapeHtml(titleFam) + '</span>' : '') +
+          '</span>' +
+          '<div class="head-mods">' +
+            '<button type="button" class="mod-btn sex-btn btn-fem' + (st.hembra ? ' on' : '') + '" data-action="hembra" title="Hembra" aria-label="Hembra" aria-pressed="' + st.hembra + '">' + ICON_FEM + '</button>' +
+            '<button type="button" class="mod-btn sex-btn btn-male' + (st.macho ? ' on' : '') + '" data-action="macho" title="Macho" aria-label="Macho" aria-pressed="' + st.macho + '">' + ICON_MALE + '</button>' +
+            '<button type="button" class="mod-btn btn-juv' + (st.juvenil ? ' on' : '') + '" data-action="juvenil" aria-pressed="' + st.juvenil + '">Juvenil</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="preview-box" data-action="copy">' +
+          '<p class="preview-text">' + escapeHtml(preview) + '</p>' +
+          '<span class="copy-icon">📋</span>' +
+        '</div>'
+      );
+    }
+
+    function compareText(a, b) {
+      var sa = normalize(String(a || '').trim());
+      var sb = normalize(String(b || '').trim());
+      if (sa < sb) return -1;
+      if (sa > sb) return 1;
+      return 0;
+    }
+
+    function getTaxonRank(item) {
+      if (item.tipo === 'moderacion') return 3;
+      var gen = String(item.genero || '').trim();
+      var fam = String(item.familia || '').trim();
+      var sp = normalize(String(item.especie || '').trim());
+      var isGenericSp = !sp || /^(sp|spp)\.?$/.test(sp);
+
+      if (!gen && fam) return 0;
+      if (gen && isGenericSp) return 1;
+      return 2;
+    }
+
+    function render() {
+      var q = normalize(searchInput.value.trim());
+      var terms = q ? q.split(/\s+/) : [];
+      clearBtn.style.display = q ? 'flex' : 'none';
+
+      filteredItems = allItems.filter(function(item) {
+        if (!matchesCountry(item)) return false;
+        if (terms.length === 0) return true;
+
+        var haystack = item.tipo === 'moderacion'
+          ? normalize(item.tema + ' ' + item.alias + ' ' + applyToxicMode(item.texto))
+          : normalize(formatTaxonName(item) + ' ' + item.genero + ' ' + item.especie + ' ' + item.familia + ' ' + item.nombreComun + ' ' + applyToxicMode(item.estatus) + ' ' + applyToxicMode(item.estatusMacho) + ' ' + item.alias);
+
+        for (var i = 0; i < terms.length; i++) {
+          if (haystack.indexOf(terms[i]) === -1) return false;
+        }
+        return true;
+      });
+
+      filteredItems.sort(function(a, b) {
+        var rankA = getTaxonRank(a);
+        var rankB = getTaxonRank(b);
+        if (rankA !== rankB) return rankA - rankB;
+
+        if (rankA === 0) {
+          var famDiff = compareText(a.familia, b.familia);
+          if (famDiff !== 0) return famDiff;
+        } else if (rankA === 1) {
+          var genDiff1 = compareText(a.genero, b.genero);
+          if (genDiff1 !== 0) return genDiff1;
+          var famDiff1 = compareText(a.familia, b.familia);
+          if (famDiff1 !== 0) return famDiff1;
+        } else if (rankA === 2) {
+          var genDiff2 = compareText(a.genero, b.genero);
+          if (genDiff2 !== 0) return genDiff2;
+          var spDiff = compareText(a.especie, b.especie);
+          if (spDiff !== 0) return spDiff;
+          var famDiff2 = compareText(a.familia, b.familia);
+          if (famDiff2 !== 0) return famDiff2;
+        }
+
+        return allItems.indexOf(a) - allItems.indexOf(b);
+      });
+
+      var taxonMatches = 0;
+      for (var t = 0; t < filteredItems.length; t++) {
+        if (filteredItems[t].tipo !== 'moderacion') taxonMatches++;
+      }
+
+      var statusLabel = APP_VERSION + ' · ' + filteredItems.length + ' resultados';
+      if (selectedCountry) {
+        statusLabel += ' · ' + (selectedCountry === 'OTRO' ? 'Otros' : selectedCountry);
+      }
+      statusText.textContent = statusLabel;
+
+      if (allItems.length === 0) {
+        listEl.innerHTML = '<div class="empty">No se encontraron filas en la pestaña <strong>Taxones</strong>.</div>';
+        return;
+      }
+
+      if (filteredItems.length === 0) {
+        var emptyMsg = selectedCountry
+          ? 'Sin coincidencias en <strong>' + escapeHtml(COUNTRY_NAMES[selectedCountry]) + '</strong>.'
+          : 'Sin coincidencias.';
+        listEl.innerHTML = '<div class="empty">' + emptyMsg + '</div>';
+        return;
+      }
+
+      var noticeHtml = '';
+      if (selectedCountry && taxonMatches === 0 && !q) {
+        noticeHtml = '<div class="country-empty-note">Todavía no hay taxones marcados para <strong>' + escapeHtml(COUNTRY_NAMES[selectedCountry]) + '</strong>.</div>';
+      }
+
+      listEl.innerHTML = noticeHtml + filteredItems.map(function(item, idx) {
+        var origIdx = allItems.indexOf(item);
+        var varClass = (variantColorMap[origIdx] !== undefined) ? ' var-c' + variantColorMap[origIdx] : '';
+        return '<div class="card' + varClass + '" data-idx="' + idx + '">' + renderCardInner(item) + '</div>';
+      }).join('');
+    }
+
+    function syncExecCopy(text) {
+      var doc = getActiveDoc();
+      var ta = doc.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.width = '2em';
+      ta.style.height = '2em';
+      ta.style.padding = '0';
+      ta.style.border = 'none';
+      ta.style.outline = 'none';
+      ta.style.background = 'transparent';
+      ta.style.opacity = '0.01';
+      ta.style.fontSize = '16px';
+      doc.body.appendChild(ta);
+
+      try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+
+      var ok = false;
+      try {
+        ok = doc.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      doc.body.removeChild(ta);
+      return ok;
+    }
+
+    function showManualBox(text) {
+      manualText.value = text;
+      manualBox.classList.add('open');
+      try { manualText.focus({ preventScroll: true }); } catch (e) { manualText.focus(); }
+      manualText.select();
+      manualText.setSelectionRange(0, text.length);
+    }
+
+    function hideManualBox() {
+      manualBox.classList.remove('open');
+    }
+
+    function focusSearchAndSelect() {
+      if (!searchInput) return;
+      try {
+        searchInput.focus({ preventScroll: true });
+      } catch (e) {
+        try { searchInput.focus(); } catch (err) {}
+      }
+      var len = searchInput.value ? searchInput.value.length : 0;
+      if (len > 0) {
+        try { searchInput.select(); } catch (e) {}
+        try { searchInput.setSelectionRange(0, len); } catch (e) {}
+      }
+    }
+
+    function copyCard(item, cardEl) {
+      var text = buildText(item, getState(item.id));
+      var nav = getActiveNav();
+
+      var markCopied = function() {
+        hideManualBox();
+        showToast('✓ Copiado');
+
+        var hadMods = (item.tipo !== 'moderacion') && resetItemState(item.id);
+
+        if (cardEl && cardEl.isConnected) {
+          if (hadMods) {
+            cardEl.innerHTML = renderCardInner(item);
+          }
+          cardEl.classList.add('copied');
+          var icon = cardEl.querySelector('.copy-icon');
+          if (icon) icon.textContent = '✓';
+          if (cardEl._copyTimer) clearTimeout(cardEl._copyTimer);
+          cardEl._copyTimer = setTimeout(function() {
+            if (!cardEl.isConnected) return;
+            cardEl.classList.remove('copied');
+            var iconLater = cardEl.querySelector('.copy-icon');
+            if (iconLater) iconLater.textContent = '📋';
+          }, 1100);
+        }
+
+        focusSearchAndSelect();
+      };
+
+      if (syncExecCopy(text)) {
+        markCopied();
+        return;
+      }
+
+      if (nav && nav.clipboard && nav.clipboard.writeText) {
+        nav.clipboard.writeText(text)
+          .then(markCopied)
+          .catch(function() {
+            showManualBox(text);
+          });
+      } else {
+        showManualBox(text);
+      }
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        toastEl.classList.remove('show');
+      }, 1300);
+    }
+
+    function returnFromPip() {
+      if (appShell.parentNode !== document.body) {
+        document.body.insertBefore(appShell, pipPlaceholder);
+      }
+      pipPlaceholder.style.display = 'none';
+      pipBtn.classList.remove('active');
+      pipBtn.setAttribute('title', 'Abrir en ventana flotante');
+      pipWin = null;
+    }
+
+    function togglePip() {
+      if (pipWin && !pipWin.closed) {
+        pipWin.close();
+        return;
+      }
+      if (!isDesktopPipSupported()) return;
+
+      window.documentPictureInPicture.requestWindow({ width: 360, height: 500 })
+        .then(function(win) {
+          pipWin = win;
+          win.document.title = 'ID Arañas';
+
+          var styles = document.querySelectorAll('style');
+          for (var i = 0; i < styles.length; i++) {
+            win.document.head.appendChild(styles[i].cloneNode(true));
+          }
+
+          win.document.documentElement.style.background = '#0f1318';
+          win.document.body.appendChild(appShell);
+
+          pipPlaceholder.style.display = 'block';
+          pipBtn.classList.add('active');
+          pipBtn.setAttribute('title', 'Cerrar ventana flotante');
+
+          win.addEventListener('pagehide', returnFromPip);
+
+          setTimeout(function() {
+            try { searchInput.focus(); } catch (e) {}
+          }, 100);
+        })
+        .catch(function() {
+          showToast('No se pudo abrir la ventana flotante');
+        });
+    }
+
+    pipBtn.addEventListener('click', togglePip);
+
+    pipReturnBtn.addEventListener('click', function() {
+      if (pipWin && !pipWin.closed) pipWin.close();
+      else returnFromPip();
+    });
+
+    manualClose.addEventListener('click', hideManualBox);
+
+    listEl.addEventListener('click', function(e) {
+      var target = findParent(e.target, 'data-action');
+      if (!target) return;
+
+      var cardEl = findParent(target, 'data-idx');
+      if (!cardEl) return;
+
+      var item = filteredItems[Number(cardEl.getAttribute('data-idx'))];
+      if (!item) return;
+
+      var action = target.getAttribute('data-action');
+      var st = getState(item.id);
+
+      if (action === 'copy') {
+        copyCard(item, cardEl);
+        return;
+      }
+
+      if (action === 'hembra') {
+        st.hembra = !st.hembra;
+        if (st.hembra) st.macho = false;
+      } else if (action === 'macho') {
+        st.macho = !st.macho;
+        if (st.macho) st.hembra = false;
+      } else if (action === 'juvenil') {
+        st.juvenil = !st.juvenil;
+      }
+
+      cardEl.innerHTML = renderCardInner(item);
+    });
+
+    searchInput.addEventListener('input', render);
+
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && filteredItems.length > 0) {
+        e.preventDefault();
+        var firstCard = listEl.querySelector('.card');
+        copyCard(filteredItems[0], firstCard);
+      } else if (e.key === 'Escape') {
+        searchInput.value = '';
+        render();
+      }
+    });
+
+    clearBtn.addEventListener('click', function() {
+      searchInput.value = '';
+      searchInput.focus();
+      render();
+    });
+
+    toxicBtn.addEventListener('click', function() {
+      toxicMode = !toxicMode;
+      toxicBtn.classList.toggle('on', toxicMode);
+      toxicBtn.setAttribute('aria-pressed', toxicMode ? 'true' : 'false');
+      render();
+      showToast(toxicMode ? '✓ Médico-toxicológica activado' : 'Modo estándar restaurado');
+    });
+
+    cfBtn.addEventListener('click', function() {
+      cfMode = !cfMode;
+      cfBtn.classList.toggle('on', cfMode);
+      cfBtn.setAttribute('aria-pressed', cfMode ? 'true' : 'false');
+      render();
+      showToast(cfMode ? '✓ Modo cf. activado' : 'Modo cf. desactivado');
+    });
+
+    countryFilters.addEventListener('click', function(e) {
+      var btn = findParent(e.target, 'data-pais');
+      if (!btn) return;
+      var code = btn.getAttribute('data-pais');
+      selectedCountry = (selectedCountry === code) ? '' : code;
+      updateCountryButtons();
+      render();
+      showToast(selectedCountry ? ('Filtro: ' + COUNTRY_NAMES[selectedCountry]) : 'Mostrando todos los países');
+    });
+
+    reloadBtn.addEventListener('click', function() {
+      loadFromApi(true);
+    });
+
+    window.addEventListener('pageshow', function(e) {
+      if (e.persisted) resetCountryFilter();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function() {});
+      });
+    }
+
+    try { localStorage.removeItem('id_aranas_pais_v1'); } catch (e) {}
+    selectedCountry = '';
+    updateCountryButtons();
+    loadCache();
+    loadFromApi(false);
+  </script>
+</body>
+</html>
