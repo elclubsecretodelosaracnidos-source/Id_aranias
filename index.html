@@ -83,6 +83,22 @@
       font-weight: 600;
     }
 
+    #search::-webkit-search-decoration,
+    #search::-webkit-search-cancel-button,
+    #search::-webkit-search-results-button,
+    #search::-webkit-search-results-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+      display: none;
+    }
+
+    #search::-ms-clear,
+    #search::-ms-reveal {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
     .clear-btn {
       position: absolute;
       right: 8px;
@@ -663,7 +679,7 @@
       <div class="search-row">
         <div class="search-wrap">
           <input id="search" type="search" placeholder="Buscar" autocomplete="off">
-          <button id="clearBtn" class="clear-btn" title="Limpiar">×</button>
+          <button type="button" id="clearBtn" class="clear-btn" title="Limpiar" aria-label="Limpiar búsqueda">×</button>
         </div>
         <button type="button" id="reloadBtn" class="icon-btn" title="Actualizar desde Google Sheets">↻</button>
         <button type="button" id="pipBtn" class="icon-btn" title="Abrir en ventana flotante" aria-label="Abrir en ventana flotante">
@@ -723,7 +739,7 @@
 
     <div class="container">
       <div class="status-line">
-        <span id="statusText">v16 · Cargando...</span>
+        <span id="statusText">v17 · Cargando...</span>
         <span class="credit">Creado por Ximena Odriozola</span>
       </div>
       <div id="list"></div>
@@ -748,7 +764,7 @@
   <script>
     var API_URL = 'https://script.google.com/macros/s/AKfycbxPFAU4iiOAna5xZV_abnD3RLbKruvr2P8mKunpHxaZhqsq1I8tV1kR0337kpaQzB4xsw/exec';
     var CACHE_KEY = 'aracnidos_catalogo_v7';
-    var APP_VERSION = 'v16';
+    var APP_VERSION = 'v17';
     var VARIANT_COUNT = 6;
     var COUNTRY_NAMES = {
       ARG: 'Argentina',
